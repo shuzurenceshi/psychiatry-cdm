@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>精神科慢病管理系统</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #333;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container { max-width: 1200px; margin: 0 auto; }
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+        .header h1 { font-size: 28px; margin-bottom: 10px; }
+        .header p { opacity: 0.9; }
+        
+        .nav {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+        .nav button {
+            background: white;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.3s;
+        }
+        .nav button.active, .nav button:hover {
+            background: #667eea;
+            color: white;
+        }
+        
+        .card {
+            background: white;
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+        
+        .patient-list { display: grid; gap: 15px; }
+        .patient-item {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .patient-item:hover {
+            transform: translateX(5px);
+            box-shadow: 0 3px 10px rgba(0,0,0,0.1);
+        }
+        
+        .form-group {
+            margin-bottom: 15px;
+        }
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 500;
+        }
+        .form-group input, .form-group select, .form-group textarea {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-size: 14px;
+        }
+        
+        .btn {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.3s;
+        }
+        .btn:hover { background: #764ba2; }
+        
+        .scale-question {
+            margin-bottom: 15px;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 8px;
+        }
+        .scale-options {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+            flex-wrap: wrap;
+        }
+        .scale-options label {
+            cursor: pointer;
+            padding: 8px 15px;
+            background: white;
+            border-radius: 20px;
+            border: 2px solid #ddd;
+            transition: all 0.3s;
+        }
+        .scale-options input:checked + label {
+            background: #667eea;
+            color: white;
+            border-color: #667eea;
+        }
+        .scale-options input { display: none; }
+        
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+        }
+        .stat-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 15px;
+            text-align: center;
+        }
+        .stat-card h3 { font-size: 32px; margin-bottom: 10px; }
+        .stat-card p { opacity: 0.9; }
+        
+        .hidden { display: none; }
+        
+        @media (max-width: 768px) {
+            .nav { flex-direction: column; }
+            .nav button { width: 100%; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🏥 精神科慢病管理系统</h1>
+            <p>Chronic Disease Management for Psychiatry</p>
+        </div>
+        
+        <div class="nav">
+            <button class="active" onclick="showPage('patients')">👥 患者管理</button>
+            <button onclick="showPage('assessment')">📊 评估量表</button>
+            <button onclick="showPage('medication')">💊 用药记录</button>
+            <button onclick="showPage('followup')">📅 复诊提醒</button>
+            <button onclick="showPage('statistics')">📈 数据统计</button>
+        </div>
+        
+        <!-- 患者管理页面 -->
+        <div id="patients-page" class="page">
+            <div class="card">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                    <h2>👥 患者列表</h2>
+                    <button class="btn" onclick="showAddPatient()">+ 添加患者</button>
+                </div>
+                <div id="patient-list" class="patient-list"></div>
+            </div>
+        </div>
+        
+        <!-- 添加患者表单 -->
+        <div id="add-patient-page" class="page hidden">
+            <div class="card">
+                <h2 style="margin-bottom: 20px;">➕ 添加新患者</h2>
+                <form onsubmit="savePatient(event)">
+                    <div class="form-group">
+                        <label>姓名 *</label>
+                        <input type="text" id="patient-name" required>
+                    </div>
+                    <div class="form-group">
+                        <label>年龄 *</label>
+                        <input type="number" id="patient-age" required>
+                    </div>
+                    <div class="form-group">
+                        <label>性别</label>
+                        <select id="patient-gender">
+                            <option value="male">男</option>
+                            <option value="female">女</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>诊断 *</label>
+                        <select id="patient-diagnosis" required>
+                            <option value="">请选择诊断</option>
+                            <option value="depression">抑郁障碍</option>
+                            <option value="anxiety">焦虑障碍</option>
+                            <option value="bipolar">双相情感障碍</option>
+                            <option value="schizophrenia">精神分裂症</option>
+                            <option value="other">其他</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>联系电话</label>
+                        <input type="tel" id="patient-phone">
+                    </div>
+                    <div class="form-group">
+                        <label>病历号</label>
+                        <input type="text" id="patient-medical-id">
+                    </div>
+                    <div class="form-group">
+                        <label>备注</label>
+                        <textarea id="patient-notes" rows="3"></textarea>
+                    </div>
+                    <button type="submit" class="btn">保存</button>
+                    <button type="button" class="btn" style="background: #6c757d; margin-left: 10px;" onclick="showPage('patients')">取消</button>
+                </form>
+            </div>
+        </div>
+        
+        <!-- 评估量表页面 -->
+        <div id="assessment-page" class="page hidden">
+            <div class="card">
+                <h2 style="margin-bottom: 20px;">📊 评估量表</h2>
+                <div class="form-group">
+                    <label>选择量表</label>
+                    <select id="scale-type" onchange="loadScale()">
+                        <option value="">请选择量表</option>
+                        <option value="phq9">PHQ-9 (抑郁)</option>
+                        <option value="gad7">GAD-7 (焦虑)</option>
+                    </select>
+                </div>
+                <form id="scale-form" class="hidden" onsubmit="submitScale(event)"></form>
+            </div>
+        </div>
+        
+        <!-- 用药记录页面 -->
+        <div id="medication-page" class="page hidden">
+            <div class="card">
+                <h2 style="margin-bottom: 20px;">💊 用药记录</h2>
+                <div id="medication-list"></div>
+            </div>
+        </div>
+        
+        <!-- 复诊提醒页面 -->
+        <div id="followup-page" class="page hidden">
+            <div class="card">
+                <h2 style="margin-bottom: 20px;">📅 复诊提醒</h2>
+                <div id="followup-list"></div>
+            </div>
+        </div>
+        
+        <!-- 数据统计页面 -->
+        <div id="statistics-page" class="page hidden">
+            <div class="card">
+                <h2 style="margin-bottom: 20px;">📈 数据统计</h2>
+                <div class="stats-grid" id="stats-grid"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 数据存储
+        let patients = JSON.parse(localStorage.getItem('psych_patients') || '[]');
+        let assessments = JSON.parse(localStorage.getItem('psych_assessments') || '[]');
+        
+        // 页面切换
+        function showPage(page) {
+            document.querySelectorAll('.page').forEach(p => p.classList.add('hidden'));
+            document.getElementById(page + '-page').classList.remove('hidden');
+            document.querySelectorAll('.nav button').forEach(b => b.classList.remove('active'));
+            event.target.classList.add('active');
+            
+            if (page === 'patients') loadPatients();
+            if (page === 'statistics') loadStatistics();
+        }
+        
+        function showAddPatient() {
+            document.querySelectorAll('.page').forEach(p => p.classList.add('hidden'));
+            document.getElementById('add-patient-page').classList.remove('hidden');
+        }
+        
+        // 患者管理
+        function loadPatients() {
+            const list = document.getElementById('patient-list');
+            if (patients.length === 0) {
+                list.innerHTML = '<p style="text-align: center; color: #999; padding: 40px;">暂无患者数据，点击"添加患者"开始管理</p>';
+                return;
+            }
+            
+            list.innerHTML = patients.map((p, i) => `
+                <div class="patient-item" onclick="viewPatient(${i})">
+                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                        <div>
+                            <h3 style="margin-bottom: 5px;">${p.name}, ${p.age}岁, ${p.gender === 'male' ? '男' : '女'}</h3>
+                            <p style="color: #666; font-size: 14px;">诊断: ${getDiagnosisText(p.diagnosis)}</p>
+                            ${p.phone ? `<p style="color: #999; font-size: 12px;">📞 ${p.phone}</p>` : ''}
+                        </div>
+                        <span style="color: #667eea;">›</span>
+                    </div>
+                </div>
+            `).join('');
+        }
+        
+        function getDiagnosisText(code) {
+            const map = {
+                'depression': '抑郁障碍',
+                'anxiety': '焦虑障碍',
+                'bipolar': '双相情感障碍',
+                'schizophrenia': '精神分裂症',
+                'other': '其他'
+            };
+            return map[code] || code;
+        }
+        
+        function savePatient(e) {
+            e.preventDefault();
+            const patient = {
+                id: Date.now(),
+                name: document.getElementById('patient-name').value,
+                age: document.getElementById('patient-age').value,
+                gender: document.getElementById('patient-gender').value,
+                diagnosis: document.getElementById('patient-diagnosis').value,
+                phone: document.getElementById('patient-phone').value,
+                medicalId: document.getElementById('patient-medical-id').value,
+                notes: document.getElementById('patient-notes').value,
+                createdAt: new Date().toISOString()
+            };
+            
+            patients.push(patient);
+            localStorage.setItem('psych_patients', JSON.stringify(patients));
+            
+            // 清空表单
+            e.target.reset();
+            
+            // 返回列表
+            showPage('patients');
+            document.querySelector('.nav button').click();
+        }
+        
+        function viewPatient(index) {
+            alert(`查看患者详情功能开发中...\n患者: ${patients[index].name}`);
+        }
+        
+        // 评估量表
+        const scales = {
+            phq9: {
+                name: 'PHQ-9 抑郁量表',
+                questions: [
+                    '做事时提不起劲或没有兴趣',
+                    '感到心情低落、沮丧或绝望',
+                    '入睡困难、易醒或睡眠过多',
+                    '感觉疲倦或没有活力',
+                    '食欲不振或吃太多',
+                    '觉得自己很糟，或觉得自己很失败',
+                    '对事物专注有困难',
+                    '行动或说话缓慢，或相反',
+                    '有不如死掉或伤害自己的念头'
+                ],
+                options: ['完全不会', '好几天', '一半以上的天数', '几乎每天']
+            },
+            gad7: {
+                name: 'GAD-7 焦虑量表',
+                questions: [
+                    '感到紧张、焦虑或急切',
+                    '不能停止或控制担忧',
+                    '对各种各样的事情担忧过多',
+                    '很难放松下来',
+                    '由于不安而静不下来',
+                    '变得容易烦恼或急躁',
+                    '感到害怕，好像会发生可怕的事情'
+                ],
+                options: ['完全不会', '好几天', '一半以上的天数', '几乎每天']
+            }
+        };
+        
+        function loadScale() {
+            const type = document.getElementById('scale-type').value;
+            const form = document.getElementById('scale-form');
+            
+            if (!type) {
+                form.classList.add('hidden');
+                return;
+            }
+            
+            const scale = scales[type];
+            form.classList.remove('hidden');
+            
+            form.innerHTML = `
+                <h3 style="margin-bottom: 20px;">${scale.name}</h3>
+                <p style="margin-bottom: 20px; color: #666;">请根据过去两周的情况回答以下问题</p>
+                ${scale.questions.map((q, i) => `
+                    <div class="scale-question">
+                        <p><strong>${i + 1}. ${q}</strong></p>
+                        <div class="scale-options">
+                            ${scale.options.map((opt, j) => `
+                                <input type="radio" name="q${i}" id="q${i}_${j}" value="${j}" required>
+                                <label for="q${i}_${j}">${opt}</label>
+                            `).join('')}
+                        </div>
+                    </div>
+                `).join('')}
+                <button type="submit" class="btn">提交评估</button>
+            `;
+        }
+        
+        function submitScale(e) {
+            e.preventDefault();
+            const type = document.getElementById('scale-type').value;
+            const scale = scales[type];
+            let score = 0;
+            
+            scale.questions.forEach((_, i) => {
+                const selected = document.querySelector(`input[name="q${i}"]:checked`);
+                if (selected) score += parseInt(selected.value);
+            });
+            
+            const assessment = {
+                id: Date.now(),
+                type: type,
+                score: score,
+                date: new Date().toISOString(),
+                severity: getSeverity(type, score)
+            };
+            
+            assessments.push(assessment);
+            localStorage.setItem('psych_assessments', JSON.stringify(assessments));
+            
+            alert(`评估完成！\n总分: ${score}\n严重程度: ${assessment.severity}`);
+            e.target.reset();
+            document.getElementById('scale-type').value = '';
+            form.classList.add('hidden');
+        }
+        
+        function getSeverity(type, score) {
+            if (type === 'phq9') {
+                if (score <= 4) return '无抑郁';
+                if (score <= 9) return '轻度抑郁';
+                if (score <= 14) return '中度抑郁';
+                if (score <= 19) return '中重度抑郁';
+                return '重度抑郁';
+            } else if (type === 'gad7') {
+                if (score <= 4) return '无焦虑';
+                if (score <= 9) return '轻度焦虑';
+                if (score <= 14) return '中度焦虑';
+                return '重度焦虑';
+            }
+        }
+        
+        // 数据统计
+        function loadStatistics() {
+            const grid = document.getElementById('stats-grid');
+            grid.innerHTML = `
+                <div class="stat-card">
+                    <h3>${patients.length}</h3>
+                    <p>患者总数</p>
+                </div>
+                <div class="stat-card">
+                    <h3>${assessments.length}</h3>
+                    <p>评估次数</p>
+                </div>
+                <div class="stat-card">
+                    <h3>${assessments.filter(a => a.type === 'phq9').length}</h3>
+                    <p>抑郁评估</p>
+                </div>
+                <div class="stat-card">
+                    <h3>${assessments.filter(a => a.type === 'gad7').length}</h3>
+                    <p>焦虑评估</p>
+                </div>
+            `;
+        }
+        
+        // 初始化
+        loadPatients();
+    </script>
+</body>
+</html>
